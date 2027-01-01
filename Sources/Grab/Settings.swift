@@ -43,6 +43,9 @@ enum Settings {
         return NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)
             .map { _ in look() }.prepend(look()).removeDuplicates().dropFirst().map { _ in }.debounce(for: .milliseconds(60), scheduler: DispatchQueue.main).eraseToAnyPublisher()
     }
+    /// macOS shows its own question about the screen once; the welcome window appears until it has been seen.
+    static var askedForScreen: Bool { get { d.bool(forKey: "askedForScreen") } set { d.set(newValue, forKey: "askedForScreen") } }
+    static var welcomed: Bool { get { d.bool(forKey: "welcomed") } set { d.set(newValue, forKey: "welcomed") } }
     static var h264: Bool { get { d.bool(forKey: "h264") } set { d.set(newValue, forKey: "h264") } }
     static var fps60: Bool { get { d.bool(forKey: "fps60") } set { d.set(newValue, forKey: "fps60") } }
     static var fps: Int { fps60 ? 60 : 30 }

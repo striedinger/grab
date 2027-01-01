@@ -74,7 +74,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if ProcessInfo.processInfo.environment["GRAB_CHECK"] != nil { Task { @MainActor in await checkCapture() }; return }
         if let d = ProcessInfo.processInfo.environment["GRAB_SNAP"] { Task { @MainActor in await snapshotEverything(to: URL(fileURLWithPath: d)) }; return }
         #endif
-        if !CGPreflightScreenCaptureAccess() { CGRequestScreenCaptureAccess() }
+        if !CGPreflightScreenCaptureAccess() || (!Settings.welcomed && library.items.isEmpty) { showWelcome() }
+        Settings.welcomed = true
         Task { @MainActor in await catchUp() }
     }
 
@@ -114,14 +115,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func allowed() -> Bool {
         if CGPreflightScreenCaptureAccess() { return true }
-        CGRequestScreenCaptureAccess()
-        NSApp.activate()
-        let a = NSAlert()
-        a.messageText = "Allow screen recording"
-        a.informativeText = "Turn on Grab under Privacy & Security → Screen & System Audio Recording, then open it again."
-        a.addButton(withTitle: "Open System Settings"); a.addButton(withTitle: "Later")
-        if a.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!) }
+        showWelcome()
         return false
+    }
+    private func showWelcome() {
+        if let w = windows["welcome"] { NSApp.activate(); w.makeKeyAndOrderFront(nil); return }
+        let m = WelcomeModel()
+        m.start = { [weak self] in self?.windows["welcome"]?.close(); self?.menuShot() }
+        m.reopen = { Self.reopen() }
+        show("welcome", "", CGSize(width: 400, height: 470), WelcomeView(m: m), resizable: false)
+    }
+    /// macOS lets an app see the screen only from its next launch on.
+    private static func reopen() {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", "while kill -0 \"$0\" 2>/dev/null; do sleep 0.1; done; open \"$1\"", "\(ProcessInfo.processInfo.processIdentifier)", Bundle.main.bundlePath]
+        try? p.run()
+        NSApp.terminate(nil)
     }
 
     // MARK: Finished files
@@ -424,9 +434,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @MainActor @discardableResult private func name(_ id: UUID, text: String, app: String?, video: Bool, strip m: StripModel) async -> URL? {
+        let was = library.item(id)?.fileName
         guard Settings.autoName, let n = await Naming.suggest(text: text, app: app, isVideo: video) else { return nil }
         library.update(id) { $0.summary = n.summary }
-        guard !m.handedOff else { return nil }
+        guard !m.handedOff, library.item(id)?.fileName == was else { return nil }   // you named it yourself meanwhile
         let u = library.rename(id, to: n.title)
         m.title = n.title
         return u
@@ -855,7 +866,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             keeping[id] = Task { @MainActor in await keepEdits(id, m); keeping[id] = nil }
         }
         if key == "settings" { settings?.cancel(); settings = nil }
-        if key == "library" { libraryModel = nil }
+        if key == "library" { libraryModel = nil; library.endSearch() }
         if key == "phone" { phone.hideCode() }
         windows[key] = nil
         DispatchQueue.main.async { w.contentViewController = nil }
@@ -873,6 +884,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         m.pin = { [weak self] c in self?.whenReady(c.id) { self?.pin(file: $0) } }
         m.copy = { [weak self] c in self?.whenReady(c.id) { u in if c.kind == .image, let d = try? Data(contentsOf: u) { Clipboard.copy(png: d) } else { Clipboard.copy(file: u) } } }
         m.trash = { [weak self] c in self?.trash(c.id) }
+        m.rename = { [weak self] c, name in
+            guard let self, let u = library.rename(c.id, to: name) else { return }
+            if u.lastPathComponent == c.fileName { alert("Couldn't rename it", "Check that the file is still in the Grab folder."); return }
+            for k in ["video", "image"] { windows["\(k)-\(c.id)"]?.title = title(c.id) }
+        }
         show("library", "Captures", CGSize(width: 900, height: 600), LibraryView(m: m))
     }
     @objc private func showSettings() {
@@ -911,6 +927,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             guard let a = action else { s.addItem(.separator()); continue }
             let i = NSMenuItem(title: title, action: a, keyEquivalent: "")
             i.target = self; i.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil)
+            if action == #selector(showSettings) { i.keyEquivalent = "," }
             s.addItem(i)
         }
         let key = HotKey.describe(code: Settings.keyCode, mods: Settings.keyMods)
@@ -926,9 +943,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             for (n, a, k) in items { m.addItem(NSMenuItem(title: n, action: a, keyEquivalent: k)) }
             i.submenu = m; main.addItem(i)
         }
-        sub("Grab", [("Quit Grab", #selector(NSApplication.terminate(_:)), "q")])
+        sub("Grab", [("Settings…", #selector(showSettings), ","), ("Quit Grab", #selector(NSApplication.terminate(_:)), "q")])
         sub("File", [("Close", #selector(NSWindow.performClose(_:)), "w"), ("Save copy", #selector(AnnotateCanvas.saveDocument(_:)), "s")])
-        sub("Edit", [("Undo", Selector(("undo:")), "z"), ("Cut", #selector(NSText.cut(_:)), "x"), ("Copy", #selector(NSText.copy(_:)), "c"), ("Paste", #selector(NSText.paste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")])
+        sub("Edit", [("Undo", Selector(("undo:")), "z"), ("Redo", Selector(("redo:")), "Z"), ("Cut", #selector(NSText.cut(_:)), "x"), ("Copy", #selector(NSText.copy(_:)), "c"), ("Paste", #selector(NSText.paste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")])
+        sub("Window", [("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m")])
         NSApp.mainMenu = main
     }
 
@@ -993,6 +1011,21 @@ extension AppDelegate {
         await Task.detached { Recognizer.prepare() }.value
         setvbuf(stdout, nil, _IOLBF, 0)
         if ProcessInfo.processInfo.environment["GRAB_PART"] == "keep" { await checkKeeping(); exit(0) }
+        if ProcessInfo.processInfo.environment["GRAB_PART"] == "first" {
+            for (n, allowed, asked) in [("welcome", false, false), ("welcome-asked", false, true), ("welcome-ready", true, false)] {
+                let m = WelcomeModel(); m.allowed = allowed; m.asked = asked
+                show("welcome", "", CGSize(width: 400, height: 470), WelcomeView(m: m), resizable: false); await snap(n, windows["welcome"]); windows["welcome"]?.close()
+            }
+            showLibrary(); let w = windows["library"]!, m = libraryModel!; w.makeKeyAndOrderFront(nil); try? await Task.sleep(for: .milliseconds(600))
+            func key(_ code: Int, _ s: String) { for t in [NSEvent.EventType.keyDown, .keyUp] { w.sendEvent(NSEvent.keyEvent(with: t, location: .zero, modifierFlags: code > 120 ? [.numericPad, .function] : [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, characters: s, charactersIgnoringModifiers: s, isARepeat: false, keyCode: UInt16(code))!) } }
+            var opened: [String] = []; m.open = { opened.append($0.fileName) }
+            key(kVK_RightArrow, "\u{F703}"); key(kVK_RightArrow, "\u{F703}"); try? await Task.sleep(for: .milliseconds(300)); key(kVK_Return, "\r"); try? await Task.sleep(for: .milliseconds(300))
+            print("FIRST arrows and Return open the second: \(opened == [library.items.dropFirst().first?.fileName ?? ""]) \(opened)"); await snap("library-keys", w)
+            let c = library.items[0]; m.rename(c, "Board demo"); print("FIRST renamed: \(library.item(c.id)!.fileName), file there: \(FileManager.default.fileExists(atPath: library.url(library.item(c.id)!).path))")
+            let again = library.rename(c.id, to: "Board demo")!; print("FIRST same name stays: \(again.lastPathComponent)")
+            for t in ["Undo", "Redo", "Settings…", "Minimize"] { let i = NSApp.mainMenu!.items.compactMap { $0.submenu?.item(withTitle: t) }.first; print("FIRST menu \(t): \(i?.keyEquivalent ?? "missing")") }
+            exit(0)
+        }
         // Two halves that can run side by side.
         let part = ProcessInfo.processInfo.environment["GRAB_PART"] ?? "words"
         if ProcessInfo.processInfo.environment["GRAB_DARK"] != nil { NSApp.appearance = NSAppearance(named: .darkAqua) }

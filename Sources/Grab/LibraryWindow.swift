@@ -8,13 +8,26 @@ import SwiftUI
 
 final class LibraryModel: ObservableObject {
     let library: Library
-    @Published var query = ""
-    @Published var version = 0
-    var open: (Capture) -> Void = { _ in }, pin: (Capture) -> Void = { _ in }, copy: (Capture) -> Void = { _ in }, trash: (Capture) -> Void = { _ in }
-    init(_ l: Library) { library = l }
-    var results: [Capture] { query.isEmpty ? library.items : library.search(query) }
+    @Published var query = "" { didSet { if query != oldValue { look() } } }
+    @Published var version = 0 { didSet { look() } }
+    @Published private(set) var results: [Capture] = []
     /// What was meant, though the words aren't in it.
-    var related: [Capture] { library.related(query) }
+    @Published private(set) var related: [Capture] = []
+    /// Which search the results are for, so "nothing matches" isn't said too early.
+    @Published private(set) var answered = ""
+    var open: (Capture) -> Void = { _ in }, pin: (Capture) -> Void = { _ in }, copy: (Capture) -> Void = { _ in }, trash: (Capture) -> Void = { _ in }, rename: (Capture, String) -> Void = { _, _ in }
+    private var looking: Task<Void, Never>?
+    init(_ l: Library) { library = l; results = l.items }
+    private func look() {
+        looking?.cancel()
+        let q = query
+        if q.isEmpty { results = library.items; related = []; answered = ""; return }
+        looking = Task { @MainActor [weak self, library] in
+            let r = await library.find(q)
+            guard !Task.isCancelled, let self else { return }
+            results = r.found; related = r.related; answered = q
+        }
+    }
 }
 
 struct Thumb: View {
@@ -36,8 +49,30 @@ struct Thumb: View {
 
 struct LibraryView: View {
     @ObservedObject var m: LibraryModel
+    /// The one the arrow keys are on.
+    @State private var at: UUID?
+    @State private var columns = 1
+    @State private var renaming: Capture?
+    @State private var name = ""
+    @FocusState private var focused: Bool
+    private var all: [Capture] { m.results + m.related }
+    private var current: Capture? { at.flatMap { id in all.first { $0.id == id } } }
+    private func move(_ by: Int) {
+        let all = all
+        guard !all.isEmpty else { return }
+        guard let i = all.firstIndex(where: { $0.id == at }) else { at = all[0].id; return }
+        if all.indices.contains(i + by) { at = all[i + by].id }
+    }
+    private func remove(_ c: Capture) {
+        let all = all, i = all.firstIndex { $0.id == c.id }
+        m.trash(c)
+        // On to its neighbor, so several can go one after the other.
+        if at == c.id, let i { at = (all.dropFirst(i + 1).first ?? all.prefix(i).last)?.id }
+    }
+    private func rename(_ c: Capture) { name = (c.fileName as NSString).deletingPathExtension; renaming = c }
     var body: some View {
         let found = m.results, related = m.related
+        ScrollViewReader { scroll in
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if !found.isEmpty { grid(found) }
@@ -46,9 +81,22 @@ struct LibraryView: View {
                     grid(related)
                 }
             }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { columns = max(1, Int(($0 - 32 + 14) / 214)) }
+        }
+        .onChange(of: at) { _, id in if let id { scroll.scrollTo(id) } }
+        }
+        .focusable().focusEffectDisabled().focused($focused).defaultFocus($focused, true)
+        .onMoveCommand { d in move(d == .left ? -1 : d == .right ? 1 : d == .up ? -columns : columns) }
+        .onKeyPress(.return) { guard let c = current else { return .ignored }; m.open(c); return .handled }
+        .onDeleteCommand { if let c = current { remove(c) } }
+        .onCommand(#selector(NSText.copy(_:))) { if let c = current { m.copy(c) } }
+        .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { c in
+            TextField("Name", text: $name)
+            Button("Rename") { let n = Naming.clean(name); if !n.isEmpty { m.rename(c, n) } }
+            Button("Cancel", role: .cancel) {}
         }
         .overlay {
-            if found.isEmpty, related.isEmpty {
+            if found.isEmpty, related.isEmpty, m.answered == m.query {
                 ContentUnavailableView(m.query.isEmpty ? "No captures yet" : "Nothing matches “\(m.query)”", systemImage: "camera.viewfinder",
                                        description: Text(m.query.isEmpty ? "Press \(HotKey.describe(code: Settings.keyCode, mods: Settings.keyMods)) to take one." : "Search covers names, on-screen text, speech and what it was about."))
             }
@@ -65,15 +113,19 @@ struct LibraryView: View {
                         Text((c.fileName as NSString).deletingPathExtension).font(.system(size: 12, weight: .medium)).lineLimit(1)
                         Text(c.summary.isEmpty ? c.created.formatted(date: .abbreviated, time: .shortened) : c.summary).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
-                    .contentShape(Rectangle()).onTapGesture { m.open(c) }
+                    .padding(6).background { if focused, at == c.id { RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.accentColor.opacity(0.22)) } }.padding(-6)
+                    .contentShape(Rectangle()).onTapGesture { at = c.id; m.open(c) }
+                    .accessibilityElement(children: .combine).accessibilityLabel("\(c.kind == .video ? "Recording" : "Screenshot"), \((c.fileName as NSString).deletingPathExtension)").accessibilityAddTraits(.isButton)
+                    .accessibilityAction { m.open(c) }
                     .onDrag { old ? NSItemProvider() : NSItemProvider(contentsOf: url) ?? NSItemProvider() }   // not before the latest changes are in it
                     .contextMenu {
                         Button("Copy") { m.copy(c) }
                         if !c.text.isEmpty { Button("Copy text") { Clipboard.copy(text: c.text) } }
                         if c.kind == .image { Button("Pin to Screen") { m.pin(c) } }
+                        Button("Rename…") { rename(c) }
                         Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                         Divider()
-                        Button("Move to Trash", role: .destructive) { m.trash(c) }
+                        Button("Move to Trash", role: .destructive) { remove(c) }
                     }
                 }
             }

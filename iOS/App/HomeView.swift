@@ -10,6 +10,8 @@ struct HomeView: View {
     @State private var picks: [PhotosPickerItem] = []
     @State private var query = ""
     @State private var doomed: Capture?
+    @State private var renaming: Capture?
+    @State private var name = ""
     private var shown: [Capture] { query.isEmpty ? store.items : store.library.search(query) }
 
     var body: some View {
@@ -23,6 +25,7 @@ struct HomeView: View {
                                     .contextMenu {
                                         if store.isStale(c.id) { Button("Open to Share", systemImage: "square.and.arrow.up") { store.path = [c.id] } } else { ShareLink(item: store.library.url(c)) }
                                         if let mac = link.mac { Button("Send to \(mac.name)", systemImage: "laptopcomputer") { Task { await link.send(c.id) } }.disabled(link.progress != nil) }
+                                        Button("Rename", systemImage: "pencil") { name = (c.fileName as NSString).deletingPathExtension; renaming = c }
                                         Button("Delete", systemImage: "trash", role: .destructive) { doomed = c }
                                     }
                             }
@@ -43,6 +46,11 @@ struct HomeView: View {
         .onChange(of: picks) { _, p in guard !p.isEmpty else { return }; picks = []; Task { await store.add(p) } }
         .onReceive(NotificationCenter.default.publisher(for: .record)) { _ in record() }
         .onAppear { if RecordIntent.wanted { record() } }
+        .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { c in
+            TextField("Name", text: $name)
+            Button("Rename") { let n = Naming.clean(name); if !n.isEmpty { store.library.rename(c.id, to: n) } }
+            Button("Cancel", role: .cancel) {}
+        }
         .alert("Delete this capture?", isPresented: Binding(get: { doomed != nil }, set: { if !$0 { doomed = nil } }), presenting: doomed) { c in
             Button("Delete", role: .destructive) { store.delete(c.id) }
             Button("Cancel", role: .cancel) {}

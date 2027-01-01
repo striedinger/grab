@@ -152,7 +152,8 @@ import UniformTypeIdentifiers
         }.value
         guard !text.isEmpty else { return }
         library.update(id) { $0.text = text }
-        if let n = await Naming.suggest(text: Privacy.redact(text), app: nil, isVideo: false), library.item(id) != nil {
+        let was = library.item(id)?.fileName
+        if let n = await Naming.suggest(text: Privacy.redact(text), app: nil, isVideo: false), let now = library.item(id)?.fileName, now == was {
             library.rename(id, to: n.title); library.update(id) { $0.summary = n.summary }
         }
     }

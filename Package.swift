@@ -7,7 +7,7 @@ let package = Package(
     products: [.library(name: "GrabCore", targets: ["GrabCore"])],
     targets: [
         .target(name: "GrabCore", swiftSettings: [.swiftLanguageMode(.v5)]),
-        .executableTarget(name: "Grab", dependencies: ["GrabCore"], swiftSettings: [.swiftLanguageMode(.v5)]),
+        .executableTarget(name: "Grab", dependencies: ["GrabCore"], swiftSettings: [.swiftLanguageMode(.v5), .unsafeFlags(["-Osize"], .when(configuration: .release))]),
         .testTarget(name: "GrabCoreTests", dependencies: ["GrabCore"], swiftSettings: [.swiftLanguageMode(.v5)]),
     ]
 )

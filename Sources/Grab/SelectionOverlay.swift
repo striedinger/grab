@@ -140,7 +140,7 @@ struct CaptureBar: View {
     var body: some View {
         VStack(spacing: 14) {
             if overlay.mode == .record, keys { KeySample(keys: overlay.keys).transition(.opacity) }
-            Text(overlay.mode == .scroll ? "Drag over the part that scrolls, or hold for a window" : "Drag an area  ·  Click for full screen  ·  Hold for a window").font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
+            Text(overlay.mode == .scroll ? "Drag over the part that scrolls, or hold for a window  ·  Esc to cancel" : "Drag an area  ·  Click for full screen  ·  Hold for a window  ·  Esc to cancel").font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.7), radius: 5)
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
@@ -181,7 +181,7 @@ struct CaptureBar: View {
                 .padding(.horizontal, 15).frame(height: Chip.height - 8)
                 .background { if on { Capsule().fill(mode == .record ? Color.recording : .accentColor).matchedGeometryEffect(id: "mode", in: space) } }
                 .contentShape(Capsule())
-        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+        }.buttonStyle(.plain).help("Or press \(mode == .shot ? 1 : mode == .scroll ? 2 : 3)").accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -308,6 +308,9 @@ final class SelectionView: NSView {
         case kVK_Escape: owner.hide()
         case kVK_Return, kVK_ANSI_KeypadEnter: fullScreen()
         case kVK_ANSI_R, kVK_Tab: owner.setMode(owner.mode == .shot ? .scroll : owner.mode == .scroll ? .record : .shot)
+        case kVK_ANSI_1: owner.setMode(.shot)
+        case kVK_ANSI_2: owner.setMode(.scroll)
+        case kVK_ANSI_3: owner.setMode(.record)
         default: break
         }
     }

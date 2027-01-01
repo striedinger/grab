@@ -105,7 +105,9 @@ public final class Library {
     /// Renames the file on disk; keeps the old name if that fails.
     @discardableResult public func rename(_ id: UUID, to title: String) -> URL? {
         guard let c = item(id) else { return nil }
-        let old = url(c), name = freeName(title, ext: old.pathExtension), new = folder.appendingPathComponent(name)
+        let old = url(c)
+        if (c.fileName as NSString).deletingPathExtension == title { return old }
+        let name = freeName(title, ext: old.pathExtension), new = folder.appendingPathComponent(name)
         do { try FileManager.default.moveItem(at: old, to: new) } catch { return old }
         update(id) { $0.fileName = name }
         onRename(old, new)
@@ -182,19 +184,15 @@ public final class Library {
         return out
     }
 
-    public func search(_ q: String) -> [Capture] {
-        let terms = q.split(whereSeparator: \.isWhitespace).map(String.init)
-        return items.filter { c in
-            let hay = [c.fileName, c.summary, c.text, c.app ?? ""].joined(separator: "\n")
-            return terms.allSatisfy { hay.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
-        }
-    }
+    private let index = SearchIndex()
+    public func search(_ q: String) -> [Capture] { index.search(q, in: items) }
     /// The ones that fit what was meant although the words aren't in them, best first.
-    public func related(_ q: String) -> [Capture] {
-        guard q.count > 2 else { return [] }
-        let found = Set(search(q).map(\.id))
-        let all = items.filter { !found.contains($0.id) }.map { ($0, Meaning.fit(q, ($0.labels ?? []) + ($0.summary.isEmpty ? [] : [$0.summary, ($0.fileName as NSString).deletingPathExtension]))) }
-        let best = all.map(\.1).max() ?? 0
-        return all.filter { $0.1 >= max(Meaning.enough, best * 0.75) }.sorted { $0.1 > $1.1 }.prefix(12).map(\.0)
+    public func related(_ q: String) -> [Capture] { index.related(q, in: items, without: search(q)) }
+    /// Both at once, without holding up whoever is typing.
+    @MainActor public func find(_ q: String) async -> (found: [Capture], related: [Capture]) {
+        let all = items, index = index
+        return await Task.detached(priority: .userInitiated) { let f = index.search(q, in: all); return (f, index.related(q, in: all, without: f)) }.value
     }
+    /// Gives back the memory that searching took.
+    public func endSearch() { index.clear() }
 }

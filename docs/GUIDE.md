@@ -1,47 +1,120 @@
 # Grab guide
 
-Everything Grab can do, in more detail. New here? Start with the [readme](../README.md).
+Everything Grab can do. New here? Start with the [readme](../README.md).
 
-## On the Mac
+- [Shortcuts](#shortcuts)
+- [Taking a capture](#taking-a-capture)
+- [Recording](#recording)
+- [Editing pictures](#editing-pictures)
+- [Editing videos](#editing-videos)
+- [Before you share](#before-you-share)
+- [Finding captures](#finding-captures)
+- [iPhone and iPad](#iphone-and-ipad)
+- [Where things are kept](#where-things-are-kept)
 
-- Press ⇧⌘2, choose Screenshot, Scrolling or Record, then drag an area, click for the full screen, or press and hold on a window. Press ⇧⌘2 again to stop a recording. A red line marks the area being recorded; it is never in the video. Results go straight to the clipboard.
-- The preview in the corner works like the macOS one: click to edit, drag it into any app or to the Trash, swipe right to put it away, right-click for more.
-- Finished files: `~/Pictures/Grab`. Unedited recordings and the search index: `~/Library/Application Support/Grab`.
-- Unedited recordings stay on this Mac un-blurred, so Blur can be switched off again.
-- Turn on Camera to see yourself right away. Drag the picture into place, tap it to fill the video and tap again to go back, before or during a recording. Right-click it for its shape and size.
-- While recording, pick Arrow, Box, Spotlight, Text or Pen to explain things. Marks stay until you click the tool again (or press Esc); ⌘Z removes the last one. Hold ⌥ and drag for a quick arrow. The same tools work on finished videos in the editor.
-- The watermark covers the whole picture, so it can't be cropped out. It can be text, a logo and the date; you can also put it in one corner or the center.
-- Scrolling: drag over the part that scrolls (or hold on a window), scroll down, then press Return or Done. Esc cancels. Title bars and sidebars that stay in place appear once.
-- The colored dot next to the drawing tools picks the color for the next mark, in screenshots, live recordings and the video editor. The highlighter keeps its own.
-- Steps, in the screenshot editor, drops 1, 2, 3 with each click. Pin to Screen (in the editor's ••• menu, or right-click a preview or a capture in the library) keeps a screenshot floating: drag to move, scroll to resize, Esc to close.
-- The timestamp goes in any corner: turn it on in either editor, or for all new captures in Settings. On videos it runs like a clock.
-- Keys shows the shortcuts you press, live while you record and in the finished video. With Keys on, press one before you start to see how it looks. It needs Input Monitoring permission. Ordinary typing is never shown or kept.
-- Clean up voice removes background noise and evens out volume. Blur Room blurs what is behind you on camera. Both run on this Mac.
-- Translate, in the screenshot editor, replaces the text in place. In the video editor, Captions has a Language. macOS downloads a language the first time you use it; after that it works offline.
-- Write-Up, in the video editor, turns what you said into a summary, steps or a bug report. Check it before you send it: a small on-device model writes it.
-- Search in Captures also finds things by what they are about: "invoice page" finds the billing settings. These show under Related.
-- Zoom, in the video editor, moves in on one spot: click Zoom, then drag the frame to what matters and its corners to choose how close. Zoom to clicks adds these for you, and each can be changed or deleted.
-- On the editor's timeline, drag a zoom or mark to move it and its ends to change how long it lasts. Delete removes the selected one, Space plays, and the arrow keys step one frame.
-- Shortcuts, drawings, the watermark and the timestamp are put into the video while you record, so it is ready almost as soon as you stop. With Blur on, that only works when nothing private was found.
-- Changing part of a video later only re-encodes that part. A watermark, a timestamp or Blur touches every frame, so those take longer.
+## Shortcuts
 
-## On iPhone and iPad
+| Where | Keys | What it does |
+|---|---|---|
+| Anywhere | `⇧⌘2` | Open the capture bar, close it, or stop a recording |
+| Capture bar | `1` `2` `3` | Screenshot, Scrolling, Record |
+| | `Tab` | Next mode |
+| | `Return` | Capture the full screen |
+| | `Esc` | Cancel |
+| Recording | `⌥` + drag | Draw a quick arrow |
+| | `⌘Z` | Remove the last mark |
+| | `Esc` | Put the drawing tool away |
+| Video editor | `Space` | Play or pause |
+| | `←` `→` | One frame back or forward |
+| | `Delete` | Remove the selected zoom or mark |
+| Captures | Arrow keys, `Return` | Choose and open |
+| | `⌘C` | Copy |
+| | `Delete` | Move to the Trash |
+| Any Grab window | `⌘,` | Settings |
 
-- Add brings in screenshots and videos from Photos. From other apps, such as Files, share them to Grab.
-- Pictures: Arrow, Box, Text, Steps, Highlight, Draw, Blur, Black Out and Crop. With no tool chosen, drag a mark to move it or tap it to delete it. The shield has Blur private info, Watermark and Timestamp.
-- Videos: Zoom, Arrow, Box, Spotlight, Text and Pen, on a timeline like the Mac's. The sliders button has the same options as pictures, plus captions and the transcript.
-- Record opens Apple's picker, which asks each time and offers the microphone. iOS lets apps record the whole screen only: no single windows, no clicks to zoom to, and no camera bubble over other apps. The Simulator can't record.
-- Record can also go in Control Center: edit Control Center, Add a Control, Grab.
-- Captures stay inside the app, with the originals un-blurred. Share always makes a finished file with your latest edits first.
-- To finish on the Mac: choose Connect iPhone in the Mac's menu, scan the code with the iPhone's Camera, then use Share, Send to your Mac. Videos and pictures arrive with their originals and every edit still changeable. The Mac's own watermark settings apply there.
-- Captures go straight over the local network, encrypted with a key that is only in the code. The Mac listens only while a device is connected or the code is on screen. Disconnect on either side at any time.
-- If the iPhone couldn't look for names, the Mac blurs the capture again itself when it arrives.
-- If people's names can't be recognized on the device yet, the app says so next to Blur. Check for them yourself then.
+You can change `⇧⌘2` in Settings.
 
-## For developers
+## Taking a capture
 
-- `Sources/GrabCore` is the engine, with no interface of its own. `Sources/Grab` is the Mac app. `iOS` is the iPhone and iPad app.
-- The iPhone app shares `GrabCore` and the editor's model (`EditorModel.swift`, `Languages.swift`) with the Mac app.
-- `swift test` runs the tests: logic, media, on-device models, privacy and speed. Some need Apple Intelligence or a downloaded language.
-- `GRAB_HOME=/some/folder` makes the app use a separate library, away from your real captures.
-- In debug builds, `GRAB_SNAP=/some/folder` saves a picture of every screen and quits.
+Press the shortcut, then:
+
+- **Drag** for an area.
+- **Click** for the full screen.
+- **Press and hold** for the window under the pointer. Keep holding and move to choose another one.
+
+The result goes straight to your clipboard, and a preview appears in the corner. Click it to edit, drag it into any app or to the Trash, swipe it right to put it away, or right-click it for more.
+
+**Scrolling** joins a long page into one picture. Drag over the part that scrolls, scroll down, then press Return or click Done. Title bars and sidebars that stay in place appear once.
+
+**Pin to Screen** keeps a screenshot floating above everything. Drag to move it, scroll to resize it, and press Esc to close it. It's in the editor's ••• menu, and when you right-click a preview or a capture.
+
+## Recording
+
+A red line marks the area being recorded. It's never in the video.
+
+- **Camera** shows you right away, before you start. Drag the picture into place. Tap it to fill the video and tap again to go back. Right-click it for its shape and size.
+- **Blur Room** blurs what's behind you.
+- **Mic** records your voice. Background noise is removed and the volume evened out, unless you turn that off in Settings.
+- **Keys** shows the shortcuts you press. Ordinary typing is never shown or kept. It needs Input Monitoring permission.
+- **Arrow, Box, Spotlight, Text and Pen** explain things while you talk. Marks stay until you click the tool again or press Esc.
+
+The colored dot next to the tools picks the color of the next mark.
+
+## Editing pictures
+
+Draw arrows, boxes, text and highlights, crop, and black things out. **Steps** drops 1, 2, 3 with each click. **Translate** replaces the text in place.
+
+Close the window whenever you like. Your marks are kept and can still be changed later.
+
+## Editing videos
+
+- **Zoom** moves in on one spot. Click Zoom, drag the frame to what matters, and use its corners to choose how close. **Zoom to clicks** adds these for you.
+- **The timeline** shows every zoom and mark. Drag one to move it, or drag its ends to change how long it lasts.
+- **Captions** come from what you said, and can be translated.
+- **Write-Up** turns what you said into a summary, steps or a bug report. A small model on your Mac writes it, so check it before you send it.
+
+Most changes redo only the part they touch. A watermark, a timestamp or blur touches every frame, so those take longer.
+
+## Before you share
+
+- **Blur** hides names, numbers, IDs, emails and photos. Check the result yourself before you share it.
+- **Watermark** covers the whole picture, so it can't be cropped out. It can be text, a logo and the date. You can also put it in a corner or the center.
+- **Timestamp** goes in any corner. On videos it runs like a clock.
+
+Turn these on for one capture in its editor, or for all new ones in Settings or the capture bar.
+
+## Finding captures
+
+Open **Captures** from the menu bar. Search looks at names, text on the screen and what was said. It also finds things by what they're about: "invoice page" finds the billing settings, under Related.
+
+Grab names captures for you when Apple Intelligence is on. To choose your own name, right-click a capture and choose Rename.
+
+## iPhone and iPad
+
+- **Add** brings in screenshots and videos from Photos. From other apps, such as Files, share them to Grab.
+- **Record** opens Apple's recording picker, which asks each time. iOS lets apps record the whole screen only, without single windows, clicks to zoom to, or a camera bubble over other apps.
+- **Control Center** can have a Record button: edit Control Center, tap Add a Control, and choose Grab.
+- **Pictures** have the same tools as on the Mac. With no tool chosen, drag a mark to move it or tap it to delete it. The shield has Blur, Watermark and Timestamp.
+- **Videos** have a timeline like the Mac's. The sliders button has the rest.
+
+If the iPhone can't recognize people's names yet, Grab says so next to Blur. Check for them yourself then.
+
+### Finishing on the Mac
+
+1. In Grab's menu on the Mac, choose **Connect iPhone**.
+2. Scan the code with the iPhone's Camera. Both need to be on the same Wi-Fi.
+3. In a capture on the iPhone, tap Share, then choose your Mac.
+
+Captures arrive with their originals, and every edit can still be changed. They go straight over your network, encrypted with a key that's only in the code. You can disconnect on either side at any time.
+
+## Where things are kept
+
+| What | Where |
+|---|---|
+| Finished files | `~/Pictures/Grab` |
+| Originals, edits and the search index | `~/Library/Application Support/Grab` |
+
+> [!NOTE]
+> Originals are kept without the blur, so you can turn it off again. They never leave your Mac unless you copy them yourself.
+
+On iPhone and iPad, everything stays inside the app until you share it.
