@@ -67,3 +67,7 @@ Finished files are in the `Grab` folder inside Pictures.
 - If your Mac crashes while you record, the recording comes back next time, minus the last few seconds.
 
 There's more in [the guide](docs/GUIDE.md), including every tool and how the code is organized.
+
+## License
+
+[MIT](LICENSE). Use it, change it and share it; just keep the copyright notice.
