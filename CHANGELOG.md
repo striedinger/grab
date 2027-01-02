@@ -11,7 +11,7 @@ Also new:
 - You can rename captures, on the Mac and on the iPhone.
 - In Captures, you can use the arrow keys, Return, Delete and ⌘C. VoiceOver can open captures as well.
 - Press 1, 2 or 3 to switch between Screenshot, Scrolling and Record.
-- Redo, Minimize and ⌘, for Settings now work like in other apps.
+- ⌘, opens Settings, ⌘M minimizes a window, and ⇧⌘Z brings back typing you undid.
 - Grab has an icon on the Mac, and the app is about 10% smaller.
 - `scripts/build.sh --install` puts Grab in your Applications folder.
 
