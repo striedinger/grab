@@ -4,18 +4,18 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Thanks for telling us. Please leave private information out of text and pictures.
+      value: Thanks for letting me know! Everyone can see what you post here, so check your screenshots for private things first.
   - type: textarea
     id: what
     attributes:
       label: What happened?
-      description: And what did you expect?
+      description: And what did you think would happen?
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: How can we make it happen?
+      label: What did you do right before?
       placeholder: |
         1. Press ⇧⌘2
         2. Choose Record

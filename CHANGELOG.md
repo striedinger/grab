@@ -1,26 +1,20 @@
-# Changelog
+# What's new
 
-Notable changes to Grab. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+## 0.2.0, December 31, 2026
 
-## [Unreleased]
+Searching got a lot faster. If you had thousands of captures, every letter you typed used to freeze the window for a moment. With 2,000 captures that was about 800 milliseconds, and now it's about 10.
 
-## [0.2.0] - 2026-12-31
+Opening Grab for the first time is friendlier too. One welcome window shows you the shortcut and helps with the screen recording permission, where you used to get two permission messages at once.
 
-### Added
+Also new:
 
-- A welcome window that explains the shortcut and helps you allow screen recording.
-- Rename captures on Mac, iPhone and iPad.
-- Arrow keys, Return, Delete and ⌘C in Captures, and VoiceOver support for opening them.
-- `1`, `2` and `3` switch modes in the capture bar.
-- Redo, Minimize and `⌘,` for Settings.
-- An app icon on the Mac.
-- `scripts/build.sh --install` puts Grab in Applications.
+- You can rename captures, on the Mac and on the iPhone.
+- In Captures, you can use the arrow keys, Return, Delete and ⌘C. VoiceOver can open captures as well.
+- Press 1, 2 or 3 to switch between Screenshot, Scrolling and Record.
+- Redo, Minimize and ⌘, for Settings now work like in other apps.
+- Grab has an icon on the Mac, and the app is about 10% smaller.
+- `scripts/build.sh --install` puts Grab in your Applications folder.
 
-### Changed
+## 0.1.0, December 31, 2026
 
-- Search keeps up with typing in large libraries: about 10 ms with 2,000 captures, down from about 800 ms.
-- The Mac app is about 10% smaller.
-
-## [0.1.0] - 2026-12-31
-
-First public version: screenshots, scrolling captures and narrated recordings, with drawing, zoom, blur, captions, write-ups and search, and a companion app for iPhone and iPad.
+The first public version.

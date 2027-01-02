@@ -1,46 +1,43 @@
-# Contributing to Grab
+# Helping out
 
-Thanks for helping! Bug reports, ideas, docs and code are all welcome. Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
+Thanks for being here! You don't have to write code to help. Telling me that something confused you is just as useful.
 
-## Report a bug or suggest something
+## If something's broken, or you have an idea
 
-[Open an issue](https://github.com/striedinger/grab/issues/new/choose). Check first whether someone already has.
+[Open an issue](https://github.com/striedinger/grab/issues/new/choose). It doesn't have to be polished. For a bug, what helps most is knowing what you did right before it happened.
 
-Please don't attach captures with private information. For security problems, follow [SECURITY.md](SECURITY.md) instead.
+Be careful with screenshots in issues, since everyone can see them. And if you've found a way to get at something private, please [report it privately](SECURITY.md) instead.
 
-## Change the code
+## If you want to change the code
 
-You need macOS 26 or later and Xcode 27. [How Grab is built](docs/ARCHITECTURE.md) shows where things are.
+You'll need macOS 26 and Xcode 27. There's nothing else to install.
 
 ```bash
-scripts/build.sh && open build/Grab.app   # build and run the Mac app
-swift test                                # run the tests
+scripts/build.sh && open build/Grab.app
 ```
 
-Some tests need Apple Intelligence, a downloaded language or photos on your Mac. They're skipped when those are missing.
+Run the tests with `swift test`. A few of them need Apple Intelligence or a language you may not have downloaded, and those skip themselves.
 
-**Keep your own captures out of it.** `GRAB_HOME` makes Grab use another folder:
+You probably don't want your experiments mixed up with your real screenshots. Start Grab like this and it uses a separate folder:
 
 ```bash
 GRAB_HOME=/tmp/grab-dev build/Grab.app/Contents/MacOS/Grab
 ```
 
-**Permissions.** macOS remembers screen recording permission by signature. With an Apple Development certificate in your keychain, you allow it once. Without one, you may have to allow it again after each build.
+If macOS asks for screen recording permission after every single build, it's because the app isn't signed with a certificate it recognizes. Sign in to Xcode with your Apple ID, create an Apple Development certificate, and the build script will pick it up.
 
-**Look at every screen.** In a debug build, `GRAB_SNAP=/some/folder` saves pictures of Grab's screens and quits. Use it with a `GRAB_HOME` that has captures in it.
+I wrote down [how the code is put together](docs/ARCHITECTURE.md), which should save you some digging.
 
-## Send a pull request
+## Before you open a pull request
 
-1. For anything big, open an issue first, so we can agree on the idea before you put in the work.
-2. Keep each pull request to one thing.
-3. Add a test when you change the engine, and run `swift test`.
-4. For changes people can see, add a picture or short recording, and a line in [CHANGELOG.md](CHANGELOG.md).
+If it's a big change, open an issue first so we can talk about it. I'd hate for you to spend a weekend on something that doesn't fit.
 
-## What fits Grab
+Otherwise, keep it to one thing at a time and make sure the tests pass. If you changed something in the engine, add a test for it. If people will see the difference, include a picture, and add a line to the [changelog](CHANGELOG.md).
 
-- **Simple first.** A new control has to earn its place. Could it just work instead?
-- **Native.** Use the system's own controls, glass and behavior.
-- **Private.** Nothing leaves the device unless someone sends it. No analytics, accounts or remote services.
-- **Fast and small.** No dependencies. If a change could slow something down, measure it; `PerfTests` and `ScaleTests` print timings.
+## What I care about
 
-By contributing, you agree that your work is under the [MIT license](LICENSE).
+I'd like Grab to stay simple. When you're about to add a button, ask whether the app could just do the right thing without one.
+
+It should also feel like it came with the Mac, stay quick, and never send anyone's captures anywhere. That means no analytics and no outside services, and so far no dependencies either.
+
+Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md). Anything you contribute is shared under the same [MIT license](LICENSE) as the rest.
